@@ -132,6 +132,9 @@ jobs:
       - name: Check types
         run: deno check src/main.ts
 
+      - name: Test cache key resolution
+        run: deno test --allow-read --allow-write src/cache-key_test.ts
+
   build-diff:
     runs-on: ubuntu-latest
     steps:
