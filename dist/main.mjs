@@ -20334,7 +20334,7 @@ async function main() {
 		import_core.setOutput("release-channel", version.kind);
 		import_core.info("Installation complete.");
 		if (isCachingEnabled()) {
-			const { restoreCache } = await import("./cache-CSb2jW5L.mjs");
+			const { restoreCache } = await import("./cache-C2VWNKzn.mjs");
 			await restoreCache(import_core.getInput("cache-hash"));
 		}
 	} catch (err) {

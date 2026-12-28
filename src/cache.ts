@@ -1,7 +1,7 @@
 import process from "node:process";
 import cache from "@actions/cache";
 import core from "@actions/core";
-import { hashFiles } from "@actions/glob";
+import { resolveDefaultCacheKey } from "./cache-key.ts";
 
 const state = {
   DENO_DIR: "DENO_DIR",
@@ -37,7 +37,8 @@ export async function restoreCache(cacheHash: string) {
     core.saveState(state.DENO_DIR, denoDir);
 
     if (cacheHash.length === 0) {
-      cacheHash = await resolveDefaultCacheKey();
+      core.info("Computing the cache key from workspace deno.lock files.");
+      cacheHash = await resolveDefaultCacheKey(process.env.GITHUB_WORKSPACE);
     }
 
     const { GITHUB_JOB, RUNNER_OS, RUNNER_ARCH } = process.env;
@@ -64,13 +65,6 @@ export async function restoreCache(cacheHash: string) {
     // core.warning doesn't log error causes, so explicititly log the error
     core.warning(err as Error);
   }
-}
-
-function resolveDefaultCacheKey(): Promise<string> {
-  return hashFiles(
-    "**/deno.lock",
-    process.env.GITHUB_WORKSPACE,
-  );
 }
 
 async function resolveDenoDir(): Promise<string> {
