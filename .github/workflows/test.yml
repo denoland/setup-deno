@@ -21,20 +21,44 @@ jobs:
           - "1.33.1"
           - "canary"
           - "~1.32"
-          - "4e8b2f46ab638ae6fa20cf53a9a4cd3b5f4550bf"
+          - "canary-hash"
           - "rc"
           - "lts"
 
     steps:
       - uses: actions/checkout@v5
 
+      - name: Resolve a canary commit hash
+        if: matrix.deno == 'canary-hash'
+        id: canary
+        shell: bash
+        run: |
+          hash="$(curl --fail --silent --show-error --retry 3 https://dl.deno.land/canary-latest.txt)"
+          if [[ ! "$hash" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "The canary endpoint did not return a full commit hash." >&2
+            exit 1
+          fi
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+
       - name: Setup Deno
         uses: ./
         with:
-          deno-version: ${{ matrix.deno }}
+          deno-version: ${{ steps.canary.outputs.hash || matrix.deno }}
 
       - name: Test Deno
         run: deno run https://deno.land/std@0.198.0/examples/welcome.ts
+
+      - name: Check the installed canary commit
+        if: matrix.deno == 'canary-hash'
+        shell: bash
+        env:
+          DENO_CANARY_HASH: ${{ steps.canary.outputs.hash }}
+        run: |
+          version="$(deno eval 'console.log(Deno.version.deno)')"
+          if [[ "$version" != *"+${DENO_CANARY_HASH:0:7}"* ]]; then
+            echo "Expected canary $DENO_CANARY_HASH, but installed Deno $version." >&2
+            exit 1
+          fi
 
       - name: Test `deno install -g` (2.0)
         if: matrix.deno == 'canary' || matrix.deno == 'latest'
